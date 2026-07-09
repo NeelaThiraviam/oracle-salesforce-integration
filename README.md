@@ -1,58 +1,331 @@
-# Salesforce DX Project
+# Salesforce → Oracle ERP Integration
 
-Salesforce DX is a development approach that brings source-driven development, team collaboration, and continuous integration to the Salesforce Platform. Instead of working directly in an org through a web browser, you work with metadata as source files in a local DX project, track changes in version control, and deploy through automated processes.
+**Prepared By:** Dhinesh Neela Thiraviam
 
-This project template gets you started with the tools and structure you need to build Salesforce applications using source control, scratch orgs, and the Salesforce CLI.
+---
 
-## Prerequisites
+# Overview
 
-Before you start, make sure you have:
+This repository contains the implementation and documentation for the integration between **Salesforce CRM** and **Oracle ERP**. The solution synchronizes Opportunity and related business data from Salesforce to Oracle ERP in near real time using a Node.js middleware application.
 
-- **Salesforce CLI** - Download from [developer.salesforce.com/tools/salesforcecli](https://developer.salesforce.com/tools/salesforcecli). See [Install Salesforce CLI](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_install_cli.htm) for details.
-- **VS Code with Salesforce Extension Pack** - See [Installation Instructions](https://developer.salesforce.com/docs/platform/sfvscode-extensions/guide/install.html) for details. Includes the Agentforce Vibes extension.
-- **A development org** - Sign up for a free Developer Edition org [here](https://developer.salesforce.com/signup).
-- **Dev Hub enabled** (optional, required to create scratch orgs) - You can enable Dev Hub in your development org under Setup > Dev Hub.  See [Provide Developers Access to Salesforce DX Tools](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_setup_dx_tools.htm).
+The integration is designed to eliminate manual data entry, improve data accuracy, and provide reliable synchronization between CRM and ERP systems.
 
-## Project Structure
+---
 
-Your DX project follows this structure:
+# Business Objective
 
-- **`force-app/main/default/`** - Your metadata source files live in this default package directory. You can configure additional package directories in the `sfdx-project.json` file.
-- **`config/`** - Scratch org definitions and project settings
-- **`scripts/`** - Automation scripts for common tasks
-- **`sfdx-project.json`** - Project manifest that defines package directories, namespace, API version, and other project-level settings
+The integration automatically transfers Salesforce Opportunity information to Oracle ERP whenever predefined business events occur.
 
-See [Salesforce DX Project Configuration](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_ws_config.htm).
+### Business Benefits
 
-## Get Started
+* Automated data synchronization
+* Reduced manual effort
+* Improved data consistency
+* Faster quotation processing
+* Audit-ready transaction logging
+* Reliable error handling and retry capability
 
-Ready to start developing? The [Get Started with Salesforce DX](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/sfdx_dev_get_started_dx.htm) guide walks you through your first project, from creating a scratch org to creating a simple Apex class or LWC to deploying your code to a sandbox.
+---
 
-## Common Salesforce CLI Commands
+# System Architecture
 
-Here are common CLI commands that you'll use the most:
+```
++----------------+
+|  Salesforce    |
+| CRM Platform   |
++--------+-------+
+         |
+         | REST API
+         |
++--------v-------+
+| Node.js API    |
+| Express Server |
++--------+-------+
+         |
+         | Oracle Driver
+         |
++--------v-------+
+| Oracle ERP DB  |
++----------------+
+```
 
-- `sf org login web`: Authorize an org
-- `sf org open`: Open your org in a browser
-- `sf org create scratch`: Create a scratch org
-- `sf project deploy start`: Deploy metadata to your org
-- `sf project retrieve start`: Retrieve metadata from your org
-- `sf template generate <artifact>`: Scaffold new components, such as Apex classes and triggers, LWC components, Lightning apps, and more
-- `sf apex <command>`: Run Apex tests, run anonymous Apex blocks, and view logs
-- `sf data <command>`: Work with test data
-- `sf alias <command>`: Manage org aliases
-- `sf config <command>`: Configure CLI settings
+---
 
-## Use Agentforce Vibes to Build Lightning Apps
+# Integration Flow
 
-Transform your ideas into custom Lightning apps that extend CRM workflows directly in Lightning Experience. Through natural conversations with Agentforce Vibes, implement custom objects and fields, complex business logic, and dynamic UI components. See [Build a Lightning App Using Agentforce Vibes](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/lexapp-overview.html).
+1. User creates or updates an Opportunity in Salesforce.
+2. Opportunity reaches a configured business stage.
+3. Apex Trigger/Batch executes.
+4. Apex Handler prepares the integration payload.
+5. Salesforce sends a REST request using a Named Credential.
+6. Node.js middleware validates the request.
+7. Middleware transforms the data.
+8. Oracle stored procedures/queries insert or update records.
+9. Oracle returns the response.
+10. Middleware returns HTTP response.
+11. Salesforce updates the synchronization status and integration logs.
 
-## Additional Resources
+---
 
-- [Agentforce Vibes Developer Guide](https://developer.salesforce.com/docs/platform/einstein-for-devs/guide/einstein-overview.html)
-- [Salesforce CLI Installation Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_intro.htm)
-- [Salesforce DX Developer Guide](https://developer.salesforce.com/docs/atlas.en-us.sfdx_dev.meta/sfdx_dev/)
-- [Salesforce CLI Command Reference](https://developer.salesforce.com/docs/atlas.en-us.sfdx_cli_reference.meta/sfdx_cli_reference/)
-- [Salesforce CLI Plugin Development Guide](https://developer.salesforce.com/docs/platform/salesforce-cli-plugin/guide/conceptual-overview.html)
-- [Salesforce VS Code Extensions Documentation](https://developer.salesforce.com/tools/vscode/)
+# Opportunity Stages Supported
 
+* Ready to Quote
+* Quoted
+* Negotiation
+* Deferred
+* Closed Won
+* Closed Lost
+
+---
+
+# Payload Structure
+
+The integration sends hierarchical JSON containing:
+
+* Opportunity
+* Account
+* Contact
+* Products
+* Opportunity Line Items
+* Quotes
+* Cost Sheets
+* Pricing Information
+* Sales Details
+
+---
+
+# Technology Stack
+
+| Component       | Technology       |
+| --------------- | ---------------- |
+| CRM             | Salesforce       |
+| Middleware      | Node.js          |
+| Framework       | Express.js       |
+| Database Driver | node-oracledb    |
+| ERP             | Oracle Database  |
+| Authentication  | Named Credential |
+| Deployment      | PM2              |
+| Version Control | Git              |
+
+---
+
+# API Endpoints
+
+## POST /api/data
+
+Used to send Opportunity data from Salesforce to Oracle ERP.
+
+### Request
+
+```
+POST /api/data
+Content-Type: application/json
+```
+
+### Response
+
+```
+200 OK
+```
+
+or
+
+```
+500 Internal Server Error
+```
+
+---
+
+## GET /api/data
+
+Health check endpoint.
+
+Returns service availability status.
+
+---
+
+# Oracle Integration
+
+The middleware performs:
+
+* Insert operations
+* Update operations
+* Upsert logic
+* Transaction management
+* Commit/Rollback handling
+
+Target tables and stored procedures are maintained within the Oracle ERP environment.
+
+---
+
+# Error Handling
+
+## Salesforce
+
+* Updates Sync Status
+* Stores Error Message
+* Creates Integration Logs
+
+## Middleware
+
+* Request validation
+* Exception handling
+* Database rollback
+* HTTP status codes
+* Server logging
+
+---
+
+# Security
+
+The integration follows secure communication practices.
+
+* HTTPS/secured network communication
+* Salesforce Named Credentials
+* Environment variables
+* Least-privilege database access
+* Controlled server access
+* No credentials stored in source code
+
+> **Note:** Credentials, VPN information, server passwords, and database passwords are intentionally excluded from this repository and must be managed securely.
+
+---
+
+# Environment Configuration
+
+Create a `.env` file (not committed to Git):
+
+```
+PORT=
+
+ORACLE_HOST=
+ORACLE_PORT=
+ORACLE_SERVICE=
+ORACLE_USER=
+ORACLE_PASSWORD=
+
+API_SECRET=
+```
+
+---
+
+# Repository Structure
+
+```
+oracle-integration/
+
+├── README.md
+├── docs/
+│   ├── Architecture.md
+│   ├── Deployment.md
+│   ├── API.md
+│   └── Troubleshooting.md
+│
+├── middleware/
+│   ├── controllers/
+│   ├── routes/
+│   ├── services/
+│   ├── config/
+│   └── app.js
+│
+├── salesforce/
+│   ├── Apex/
+│   ├── NamedCredentials/
+│   └── Metadata/
+│
+├── postman/
+│
+└── scripts/
+```
+
+---
+
+# Deployment
+
+1. Clone the repository.
+2. Install dependencies.
+3. Configure environment variables.
+4. Start the Node.js service.
+5. Verify the health endpoint.
+6. Execute Salesforce integration testing.
+
+---
+
+# Process Management
+
+The middleware is managed using PM2.
+
+Typical operations include:
+
+* Start service
+* Stop service
+* Restart service
+* Monitor logs
+
+---
+
+# Rollback Strategy
+
+In case of deployment failure:
+
+1. Stop the current service.
+2. Restore the previous build.
+3. Restart the middleware.
+4. Validate the health endpoint.
+5. Reprocess failed Salesforce transactions if required.
+
+---
+
+# Monitoring
+
+Recommended monitoring includes:
+
+* PM2 process status
+* API response times
+* Integration success rate
+* Oracle database connectivity
+* Salesforce integration logs
+* Middleware error logs
+
+---
+
+# Logging
+
+Application logs capture:
+
+* Request received
+* Payload validation
+* Database execution
+* Response status
+* Exception details
+* Processing duration
+
+---
+
+# Future Enhancements
+
+* Queue-based processing
+* Retry framework
+* Email notifications
+* Dashboard monitoring
+* API authentication enhancements
+* Performance optimization
+
+---
+
+# Contributing
+
+Follow the organization's Git workflow:
+
+* Feature branches
+* Pull Requests
+* Code Reviews
+* Testing before merge
+
+---
+
+# License
+
+Internal Enterprise Project.
+
+This repository contains proprietary integration components developed for Salesforce and Oracle ERP integration and is intended for authorized organizational use only.
